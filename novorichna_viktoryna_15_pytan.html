@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Новорічна вікторина класу</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:18px;display:grid;place-items:center;background:linear-gradient(145deg,#102b4e,#174b59 55%,#102b4e);font-family:system-ui,Arial;color:#17233b}
+main{width:min(720px,100%);background:#fff;border-radius:24px;padding:clamp(20px,5vw,36px);box-shadow:0 18px 60px #06162d88}
+h1{font-size:clamp(26px,6vw,38px);margin:0 0 7px;color:#174b59}.sub{color:#68758a;margin:0 0 22px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#5d6b82;font-weight:700}
+.track{height:9px;background:#e8edf4;border-radius:20px;margin:12px 0 24px;overflow:hidden}.fill{height:100%;background:#d43c45;width:0;transition:width .25s}
+#question{font-size:clamp(21px,4vw,27px);line-height:1.3;margin:0 0 20px}
+.answers{display:grid;gap:11px}.answer{border:2px solid #dce4ed;background:#fff;border-radius:14px;padding:14px 16px;text-align:left;font-size:17px;cursor:pointer;color:#17233b}
+.answer:hover:not(:disabled){border-color:#16866e;background:#f1fbf7}.answer:disabled{opacity:1}.correct{border-color:#239b66!important;background:#e9f8f0!important}.wrong{border-color:#d84e5b!important;background:#fff0f1!important}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}button.primary,.secondary{border:0;border-radius:13px;padding:13px 18px;font-size:16px;font-weight:750;cursor:pointer}.primary{background:#147d68;color:white}.secondary{background:#edf1f7;color:#263752}
+#feedback{min-height:28px;font-weight:700;margin-top:14px}#end{display:none;text-align:center}#end h2{font-size:30px;color:#147d68}
+.small{font-size:13px;color:#68748d}.note{padding:12px;border-radius:12px;background:#f1f7f5;color:#42635d;font-size:14px;margin-top:18px}
+</style></head>
+<body><main>
+<section id="game">
+<h1>🎄 Новорічна вікторина</h1><p class="sub">15 святкових запитань. Грай самостійно та перевір свої знання!</p>
+<div class="top"><span id="counter">Запитання 1 із 15</span><span id="score">Бали: 0</span></div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<h2 id="question"></h2><div class="answers" id="answers"></div>
+<div id="feedback" aria-live="polite"></div>
+<div class="controls"><button class="secondary" id="speak">🔊 Прослухати ще раз</button><button class="primary" id="next" disabled>Наступне →</button></div>
+<div class="note">📱 Кожен учень проходить вікторину окремо на своєму телефоні. Результати не передаються іншим гравцям.</div>
+</section>
+<section id="end"><h2>🏆 Вікторину завершено!</h2><p id="result"></p><p id="comment"></p><button class="primary" id="restart">Пройти ще раз</button></section>
+</main>
+<script>
+const questions=[
+{q:"Коли в Україні святкують Різдво за новим церковним календарем?",a:["1 січня","25 грудня","7 січня","31 грудня"],c:1},
+{q:"Як називається традиційна різдвяна пісня?",a:["Колядка","Веснянка","Жниварська","Щедрівка"],c:0},
+{q:"Яку страву традиційно готують на Святвечір?",a:["Піцу","Суші","Кутю","Бургер"],c:2},
+{q:"Яке дерево найчастіше прикрашають на Новий рік?",a:["Пальму","Ялинку","Березу","Вербу"],c:1},
+{q:"Як звати оленя Санти з червоним носом?",a:["Бліцен","Рудольф","Комета","Доннер"],c:1},
+{q:"Скільки страв традиційно готують на український Святвечір?",a:["7","9","12","15"],c:2},
+{q:"Який напій часто готують із сухофруктів на Святвечір?",a:["Узвар","Лимонад","Какао","Квас"],c:0},
+{q:"Що зазвичай кладуть на верхівку новорічної ялинки?",a:["Черевик","Зірку","Дзвіночок","Ліхтар"],c:1},
+{q:"Як називається пісня «Щедрик» у всьому світі?",a:["Jingle Bells","Silent Night","Carol of the Bells","Happy New Year"],c:2},
+{q:"Який місяць завершує календарний рік?",a:["Листопад","Грудень","Січень","Лютий"],c:1},
+{q:"Хто, за українською традицією, приносить подарунки дітям на День святого Миколая?",a:["Святий Миколай","Домовик","Котигорошко","Лісовик"],c:0},
+{q:"Який колір часто асоціюється з новорічним святковим вбранням Санти?",a:["Фіолетовий","Червоний","Блакитний","Чорний"],c:1},
+{q:"Що люди зазвичай загадують опівночі в новорічну ніч?",a:["Домашнє завдання","Бажання","Назву міста","Розклад уроків"],c:1},
+{q:"Яка зимова розвага передбачає спуск із гірки на санках?",a:["Плавання","Катання на санках","Велопробіг","Скелелазіння"],c:1},
+{q:"Що символізує різдвяна зірка у вертепній традиції?",a:["Зорю, що сповістила про народження Ісуса","Початок літа","Новий навчальний рік","Початок жнив"],c:0}
+];
+let index=0,points=0,locked=false,voices=[];
+const $=id=>document.getElementById(id);
+function loadVoices(){voices=speechSynthesis.getVoices()}
+if("speechSynthesis"in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speakQuestion(){
+ if(!("speechSynthesis"in window))return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(questions[index].q);u.lang="uk-UA";u.rate=.9;u.pitch=.82;
+ const uk=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith("uk"));
+ const selected=uk.find(v=>/male|чолов|andrii|ostap|mykyta|dmytro/i.test(v.name))||uk[0]||null;
+ if(selected)u.voice=selected;
+ speechSynthesis.speak(u);
+}
+function render(){
+ locked=false;$("counter").textContent=`Запитання ${index+1} із 15`;$("score").textContent=`Бали: ${points}`;
+ $("fill").style.width=`${index/15*100}%`;$("question").textContent=questions[index].q;$("feedback").textContent="";$("next").disabled=true;$("answers").innerHTML="";
+ questions[index].a.forEach((a,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=`${"АБВГ"[i]}. ${a}`;b.onclick=()=>choose(i,b);$("answers").appendChild(b)});
+ speakQuestion();
+}
+function choose(choice,button){
+ if(locked)return;locked=true;const correct=questions[index].c;
+ [...$("answers").children].forEach((b,i)=>{b.disabled=true;if(i===correct)b.classList.add("correct")});
+ if(choice===correct){points++;button.classList.add("correct");$("feedback").textContent="✅ Правильно! Чудова робота!"}
+ else{button.classList.add("wrong");$("feedback").textContent=`❌ Правильна відповідь: ${questions[index].a[correct]}.`}
+ $("score").textContent=`Бали: ${points}`;$("next").disabled=false;
+}
+$("speak").onclick=speakQuestion;
+$("next").onclick=()=>{if(index<14){index++;render()}else{speechSynthesis?.cancel?.();$("game").style.display="none";$("end").style.display="block";$("result").textContent=`Твій результат: ${points} із 15 балів.`;$("comment").textContent=points>=13?"Неймовірно! Ти справжній знавець зимових свят!":points>=9?"Класний результат! Гарних свят!":points>=5?"Добре зіграно! Тепер ти знаєш ще більше про свята.":"Дякую за гру! Спробуй ще раз і дізнайся більше!"}};
+$("restart").onclick=()=>{index=0;points=0;$("end").style.display="none";$("game").style.display="block";render()};
+render();
+</script></body></html>
